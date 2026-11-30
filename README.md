@@ -7,98 +7,84 @@
   </a>
 </h1>
 
-<p align="center"><b>Declare chart states. VisDelta tracks their objects and renders a transition you can play, reverse or scrub.</b></p>
+<p align="center"><b>Declarative visualization states and seekable animated transitions for the browser.</b></p>
 
-<p align="center">声明图表的状态。VisDelta 追踪其中的对象，生成可以播放、倒放和拖动的过渡。</p>
+<p align="center">面向浏览器的声明式可视化状态与可拖动过渡动画库。</p>
 
 <p align="center">
   <a href="https://visdelta.songhai.site">Website / 网站</a> ·
-  <a href="https://visdelta.songhai.site/docs/quick-start/">Quick start / 快速开始</a> ·
+  <a href="https://visdelta.songhai.site/docs/quick-start/">Docs / 文档</a> ·
   <a href="https://visdelta.songhai.site/docs/api/">API</a> ·
-  <a href="https://visdelta.songhai.site/docs/guides/agent-workflow/">Agent guide / Agent 指南</a>
+  <a href="https://github.com/SonghaiFan/visdelta/issues">Issues</a>
 </p>
 
 ![A VisDelta transition between two chart states.](website/public/demo.gif)
 
-```sh
-npm install visdelta
-```
+VisDelta is an ESM visualization transition library (`npm install visdelta`) paired with a Next.js Studio and MCP bridge. For interactive examples, chart grammar guides, and API documentation, visit the [VisDelta website](https://visdelta.songhai.site).
 
-```js
-import {bar, transition} from 'visdelta';
-import 'visdelta/style.css';
+VisDelta 是一个浏览器端可视化过渡动画 ESM 库（`npm install visdelta`），配套 Next.js Studio 与 MCP 桥接层。交互示例、图表语法与 API 文档请访问 [VisDelta 官网](https://visdelta.songhai.site)。
 
-const rows = [
-  {product:'Atlas', revenue:84, profit:22},
-  {product:'Beacon', revenue:62, profit:31},
-];
-const from = bar(rows).x('product').y('revenue');
-const change = await transition(from, from.y('profit'), {
-  target:'#chart', width:'auto', height:400,
-});
-change.progress(0.5);
-// On removal: change.destroy();
-```
+## Quick Start / 本地运行
 
-Supply tidy data. The surrounding application owns its data preparation, page, controls and intent. VisDelta owns chart declarations, identity, validation, rendering and transitions. Import a selected chart from `visdelta/bar`, `visdelta/line`, `visdelta/area`, `visdelta/point`, `visdelta/pie` or `visdelta/unit` when you want only that module.
+Prerequisites: Node.js `>=18` when consuming the published package; Node.js `>=22.18` and npm for developing this repository and running Studio locally.
 
-传入整洁（tidy）的数据。外层应用负责数据准备、页面、控件和意图；VisDelta 负责图表声明、对象身份、校验、渲染和过渡。如果只需要某一种图表，可以从 `visdelta/bar`、`visdelta/line`、`visdelta/area`、`visdelta/point`、`visdelta/pie` 或 `visdelta/unit` 单独引入。文档网站目前只有英文。
+前置环境：引入已发布的 npm 包需要 Node.js `>=18`；本仓库开发与运行本地 Studio 需要 Node.js `>=22.18` 与 npm。
 
-## Studio
-
-One website contains four ways to use the same library:
-
-一个网站里有四种使用同一个库的方式：
-
-- **Gallery** — static chart idioms, their data and minimal declarations.<br>**Gallery**：静态的图表范式，以及它们的数据和最简声明。
-- **Playground** — edit a declaration and inspect the live chart and transition.<br>**Playground**：编辑声明，查看实时的图表和过渡。
-- **Story** — copy complete scrollytelling websites; no narrative DSL or parser.<br>**Story**：复制完整的滚动叙事网站；没有叙事 DSL，也没有解析器。
-- **Liveshow** — edit the existing chart through MCP, with optional local text/voice AI.<br>**Liveshow**：通过 MCP 编辑现有图表，可选本地文字或语音 AI。
-
-Studio requires Node.js 22.18 or later.
-
-Studio 需要 Node.js 22.18 或更新版本。
-
-```sh
+```bash
+git clone https://github.com/SonghaiFan/visdelta.git
+cd visdelta
 npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:4347/. To serve a production build:
+This builds the library and starts Studio (Gallery, Playground, Story, Liveshow, and local MCP at `/api/liveshow/mcp`) on `http://127.0.0.1:4347/`.
 
-打开 http://127.0.0.1:4347/。运行生产构建：
+该命令会构建核心库并启动 Studio（包含 Gallery、Playground、Story、Liveshow 及本地 `/api/liveshow/mcp` 服务），默认监听 `http://127.0.0.1:4347/`。
 
-```sh
-npm run studio:build
-npm start
-```
+Optional environment variables (defined in [`.env.example`](.env.example); copy to `.env.local` only if using Liveshow's built-in text/voice AI client):
 
-MCP is available locally at `/api/liveshow/mcp` while Liveshow is open. Any MCP client can connect; it does not require the demonstration model. For the built-in text/voice client, add `OPENAI_API_KEY` to a local `.env.local` and restart. Keys stay on the server. Static hosting supports the Gallery, Playground, Story and manual Liveshow controls; MCP and AI require the local service.
+可选环境变量（定义于 [`.env.example`](.env.example)，仅在使用 Liveshow 内置文字/语音 AI 客户端时需要复制到 `.env.local`）：
 
-打开 Liveshow 时，本地的 `/api/liveshow/mcp` 提供 MCP 服务。任何 MCP 客户端都可以连接，不依赖演示用的模型。要使用内置的文字/语音客户端，在本地 `.env.local` 中加入 `OPENAI_API_KEY` 并重启。密钥只保存在服务器端。静态托管支持 Gallery、Playground、Story 和手动的 Liveshow 控件；MCP 和 AI 需要本地服务。
+- `OPENAI_API_KEY` — Server-side OpenAI API key for the Liveshow AI client.<br>`OPENAI_API_KEY`：Liveshow AI 客户端使用的服务端 OpenAI API Key。
+- `OPENAI_REALTIME_MODEL` — Realtime voice model identifier (example default: `gpt-realtime-2.1`).<br>`OPENAI_REALTIME_MODEL`：实时语音模型标识（示例默认值：`gpt-realtime-2.1`）。
 
-## Source and checks / 源码与检查
+## Architecture & Structure / 技术栈与目录结构
 
-- `src/` — independently usable library.<br>`src/`：可以独立使用的库。
-- `website/` — Studio, public documentation and optional AI demonstration.<br>`website/`：Studio、公开文档和可选的 AI 演示。
-- `examples/story/` — ordinary websites using the public API.<br>`examples/story/`：使用公开 API 的普通网站。
-- `integrations/mcp/` — a thin MCP tool adapter over a browser bridge.<br>`integrations/mcp/`：基于浏览器桥接的轻量 MCP 工具适配层。
-- `docs/internal/` — architecture and engineering evidence.<br>`docs/internal/`：架构和工程依据。
+**Tech Stack / 技术栈**: TypeScript 5.9, D3 7, esbuild, optional React 18/19 bindings (`src/`); Next.js & Fumadocs (`website/`); MCP adapter (`integrations/mcp/`); Node test runner & Playwright.
 
-Public documentation has one editable source: `website/content/docs/`. Builds generate the package's version-matched Markdown and hashes under `dist/docs/`. Read `visdelta/docs/index.json` to discover those documents without network access.
+| Path / 路径 | Description / 说明 |
+| --- | --- |
+| [`src/`](src/) | Standalone library source: chart modules (`bar`, `line`, `area`, `point`, `pie`, `unit`), grammar, identity, runtime, themes, and React bindings<br>独立核心库源码：各类图表模块、语法、对象身份追踪、运行时、主题与 React 绑定 |
+| [`website/`](website/) | VisDelta Studio workspace and single editable docs source (`website/content/docs/`, compiled into `dist/docs/`)<br>VisDelta Studio 工作区与唯一可编辑文档源（`website/content/docs/`，构建后输出至 `dist/docs/`） |
+| [`integrations/mcp/`](integrations/mcp/) | Thin MCP tool adapter over the browser bridge<br>基于浏览器桥接的轻量 MCP 工具适配层 |
+| [`examples/`](examples/) | Standalone authoring, CDN, plugin, and scrollytelling website examples<br>独立编写、CDN、插件与滚动叙事网站示例 |
+| [`scripts/`](scripts/) | Library/docs build scripts and bundle, manifest, package, and consumer checks<br>构建、文档生成及产物/清单/消费端校验脚本 |
+| [`tests/`](tests/) | Unit, browser render, Studio server, and TypeScript contract test suites<br>单元测试、浏览器渲染、Studio 服务端与类型契约测试 |
+| [`docs/`](docs/) | JSON schemas, proposals, and internal architecture records<br>JSON Schema、提案与内部架构文档 |
 
-公开文档只有一个可编辑的源：`website/content/docs/`。构建时会在 `dist/docs/` 下生成与包版本一致的 Markdown 和哈希。读取 `visdelta/docs/index.json` 可以在离线状态下找到这些文档。
+## Development & Testing / 开发与测试
 
-```sh
-npm test                    # library, examples, docs, package and unit contracts
-npm run render:check        # real browser rendering and lifecycle
-npm run pack:check          # isolated installed-package and type contracts
-npm run test:studio         # MCP/AI server and Studio browser contracts
-```
+| Command / 命令 | Purpose / 用途 |
+| --- | --- |
+| `npm run build` | Build ESM/browser/CSS bundles and versioned `dist/docs/`<br>构建 ESM/浏览器/CSS 产物及带版本号的 `dist/docs/` |
+| `npm test` | Run typecheck, manifest, build, bundle size, examples, docs, package, smoke, and unit tests<br>运行类型、清单、构建、包体积、示例、文档、打包、冒烟与单元测试 |
+| `npm run render:check` | Run Playwright browser rendering and transition lifecycle tests<br>运行 Playwright 浏览器渲染与过渡生命周期测试 |
+| `npm run pack:check` | Verify isolated installed-package and TypeScript type contracts<br>在隔离环境中校验安装后的包与类型契约 |
+| `npm run test:studio` | Run MCP/AI server tests and `website/` Studio browser tests<br>运行 MCP/AI 服务端与 `website/` Studio 浏览器测试 |
+| `npm run release:check` | Full release gate (`test`, `react:check`, `render:check`, `pack:check`)<br>完整发布前检查（含单元、React、渲染与打包校验） |
+| `npm run studio:build` / `npm start` | Build and serve production Studio on port `4347`<br>构建并在 `4347` 端口启动生产版 Studio |
 
-VisDelta is MIT licensed.
+## Contributing / 参与贡献
 
-VisDelta 采用 MIT 许可。
+1. Fork this repository and create a branch from `main`; see [`CONTRIBUTING.md`](CONTRIBUTING.md) for guidelines.<br>Fork 本仓库并从 `main` 切出分支；规范详见 [`CONTRIBUTING.md`](CONTRIBUTING.md)。
+2. Run `npm test` locally (plus `npm run release:check` and `npm run test:studio` when changing rendering, packaging, or Studio).<br>本地运行 `npm test`（改动渲染、打包或 Studio 时补充运行 `npm run release:check` 与 `npm run test:studio`）。
+3. Open a pull request detailing the change and check results.<br>提交 Pull Request，说明改动内容与校验结果。
+
+## License / 许可证
+
+[MIT](LICENSE).
+
+采用 [MIT](LICENSE) 许可证。
 
 ---
 
