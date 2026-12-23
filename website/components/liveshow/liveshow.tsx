@@ -7,6 +7,7 @@ import type { ChartView, UpdateResult } from 'visdelta/render';
 import { readAgentResponse, type DebugEvent } from '@/lib/agent-stream';
 import visdeltaBuild from '@/lib/visdelta-build.json';
 import { appendDebugRecord, readDebugLog, type DebugRecord } from '@/lib/debug-journal';
+import { TurnActivity } from './turn-activity';
 import { VoiceRecorder } from './voice-recorder';
 import { initialSpec, sales, survey, workspaceDatasets, datasetForSpec, type WorkspaceDatasetName } from './presets';
 
@@ -44,7 +45,17 @@ export function Liveshow() {
   const [changes, setChanges] = useState<string[]>([]);
   const [chat, setChat] = useState<{ id: number; prompt: string; reply: string; tools?: string[]; debug?: DebugEvent[] }[]>([]);
   const log = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [chat]);
+  const latest = chat.at(-1);
+  useEffect(() => {
+    const list = log.current;
+    const turn = list?.lastElementChild;
+    if (!list || !turn || !latest || turn.querySelector('.live-activity[open]')) return;
+    const answer = turn.querySelector('.live-assistant-message');
+    if (!answer) return;
+    // Keep the beginning of long answers in view as the response streams.
+    const offset = answer.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    list.scrollTop = Math.min(list.scrollHeight - list.clientHeight, list.scrollTop + offset);
+  }, [latest]);
   const pending = useRef<AbortController | null>(null);
   const aiId = useRef(0);
   const journalRun = useRef('');
@@ -326,12 +337,6 @@ export function Liveshow() {
 
   return (
     <div className="live-workspace">
-      <details className="live-debug-journal" onToggle={event => { if (event.currentTarget.open) loadJournal(); }}>
-        <summary>Debug log · progress, JSON edits & receipts <span aria-label="VisDelta build">· VisDelta {visdeltaBuild.version}</span></summary>
-        <p>{journalStatus}. Public activity only; private model reasoning and media are excluded. Chart state is not restored when this log is reopened.</p>
-        <button type="button" className="pg-tool" onClick={exportJournal}>Export debug JSON</button>
-        <ol aria-label="Saved debug log">{journal.map((event, index) => <li key={`${event.time}-${index}`}><details><summary>{event.time} · {event.type}</summary><pre className="whitespace-pre-wrap break-all text-xs">{json(event)}</pre></details></li>)}</ol>
-      </details>
       <div className="live-toolbar">
         <div className="flex gap-1">
           <button type="button" className="pg-tool" disabled={!ready || restoring || updating || !history.past} onClick={() => { cancelAI(); void restore('undo'); }}>Undo</button>
@@ -360,7 +365,13 @@ export function Liveshow() {
         <aside className="live-conversation" aria-label="Chart conversation">
           <div className="live-chat-heading"><div><h2>Talk to the chart</h2><p>{connection}</p></div><span className={`live-dot ${aiReady ? 'is-ready' : ''}`} aria-hidden="true" /></div>
           <div ref={log} className="live-chat-log" role="log" aria-label="Conversation history" aria-live="polite">
-            {chat.length === 0 ? <div className="live-chat-empty"><p>What would you like to show?</p><span>{datasetName === 'sales' ? 'Try “Show profit instead of revenue, rank highest first, and use blue bars.”' : 'Try “Group the survey responses side by side” or ask about the available layouts.'}</span></div> : chat.map(item => <div key={item.id} className="live-chat-turn"><p className="live-user-message">{item.prompt}</p><p className="live-assistant-message">{item.reply}</p>{!!item.tools?.length && <p className="live-changes" aria-label="Agent tools">{item.tools.join(' → ')}</p>}{!!item.debug?.length && <details className="live-debug" open><summary>Debug activity</summary><ol aria-label="Realtime debug events">{item.debug.map((event, index) => <li key={index}><span>{event.elapsedMs !== undefined ? `${(event.elapsedMs / 1000).toFixed(1)}s · ` : ''}{event.tool || event.message || event.type}{event.status ? ` · ${event.status}` : ''}{event.revision !== undefined ? ` · revision ${event.revision}` : ''}</span>{event.detail && <details><summary>Details</summary><pre className="whitespace-pre-wrap break-all text-xs">{event.detail}</pre></details>}</li>)}</ol></details>}</div>)}
+            {chat.length === 0 ? <div className="live-chat-empty"><p>What would you like to show?</p><span>{datasetName === 'sales' ? 'Try “Show profit instead of revenue, rank highest first, and use blue bars.”' : 'Try “Group the survey responses side by side” or ask about the available layouts.'}</span></div> : chat.map(item => (
+              <div key={item.id} className="live-chat-turn">
+                <p className="live-user-message">{item.prompt}</p>
+                <p className="live-assistant-message">{item.reply}</p>
+                <TurnActivity events={item.debug} tools={item.tools} />
+              </div>
+            ))}
           </div>
           <form onSubmit={event => { event.preventDefault(); void ask(); }} className="live-composer">
             <label htmlFor="chart-prompt" className="sr-only">Describe a chart change</label>
@@ -389,6 +400,12 @@ export function Liveshow() {
         </div>
       </details>
       {error && <p role="alert" className="live-error">{error}</p>}
+      <details className="live-debug-journal" onToggle={event => { if (event.currentTarget.open) loadJournal(); }}>
+        <summary>Debug log · progress, JSON edits & receipts <span aria-label="VisDelta build">· VisDelta {visdeltaBuild.version}</span></summary>
+        <p>{journalStatus}. Public activity only; private model reasoning and media are excluded. Chart state is not restored when this log is reopened.</p>
+        <button type="button" className="pg-tool" onClick={exportJournal}>Export debug JSON</button>
+        <ol aria-label="Saved debug log">{journal.map((event, index) => <li key={`${event.time}-${index}`}><details><summary>{event.time} · {event.type}</summary><pre className="whitespace-pre-wrap break-all text-xs">{json(event)}</pre></details></li>)}</ol>
+      </details>
       <footer className="live-footer"><code>await view.edit(message)</code><a href="https://songhaifan.github.io/visdelta/docs/guides/json/">VisDelta API ↗</a></footer>
     </div>
   );
