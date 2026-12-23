@@ -39,3 +39,46 @@ test('static hosting keeps manual editing without polling a missing service',asy
  await expect(page.getByRole('list',{name:'Update results'})).toContainText('applied');
  expect(browserRequests).toBe(0);
 });
+
+for (const width of [1280, 390]) test(`LiveShow puts answers before optional activity at ${width}px`, async ({page}) => {
+  await page.setViewportSize({width, height: 900});
+  await page.route('**/api/liveshow/status/', async route => {
+    const status = await (await route.fetch()).json();
+    await route.fulfill({json: {...status, configured: true}});
+  });
+  let turn = 0;
+  await page.route('**/api/liveshow/agent/', route => route.fulfill({
+    contentType: 'application/x-ndjson',
+    body: [
+      {type: 'status', message: 'Reading the chart'},
+      {type: 'tool', tool: 'inspect_marks', detail: '{"revision":0}'},
+      {type: 'tool_result', tool: 'inspect_marks', status: 'completed'},
+      {type: 'result', result: {explanation: turn++ ? 'The top product is Atlas. '.repeat(30) : 'Atlas leads the group.', trace: [{tool: 'inspect_marks'}]}},
+    ].map(event => JSON.stringify(event)).join('\n'),
+  }));
+  await page.goto('liveshow/');
+  const input = page.getByRole('textbox', {name: 'Describe a chart change'});
+  const log = page.getByRole('log', {name: 'Conversation history'});
+  const send = page.getByRole('button', {name: 'Send', exact: true});
+  await input.fill('Who leads?');
+  await send.click();
+  await expect(log.getByText('Atlas leads the group.')).toBeInViewport();
+  await expect(log.getByText('Reading the chart')).toBeHidden();
+  await expect(log.getByText('inspect_marks')).toHaveCount(0);
+  const summary = log.locator('.live-activity > summary').first();
+  await summary.focus();
+  await page.keyboard.press('Enter');
+  await expect(log.getByText('Reading the chart')).toBeInViewport();
+  await log.getByText('Details', {exact: true}).click();
+  await expect(log.getByText('{"revision":0}')).toBeVisible();
+  await input.fill('Tell me more');
+  await send.click();
+  await expect(log.locator('.live-assistant-message').last()).toContainText('The top product');
+  await expect(log.locator('.live-activity')).toHaveCount(2);
+  await expect(log.locator('.live-activity').first()).toHaveAttribute('open', '');
+  await expect(log.locator('.live-activity').last()).not.toHaveAttribute('open', '');
+  await expect.poll(() => log.evaluate(node => Math.round(
+    node.querySelector('.live-chat-turn:last-child .live-assistant-message')!.getBoundingClientRect().top - node.getBoundingClientRect().top
+  ))).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
