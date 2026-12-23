@@ -17,3 +17,5 @@ website/lib/visdelta-build.json
 
 # Local inspection and screenshot artifacts
 /output/
+
+.wrangler/

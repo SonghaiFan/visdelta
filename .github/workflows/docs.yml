@@ -20,6 +20,7 @@ jobs:
     env:
       # The site is served from https://visdelta.songhai.site/.
       DOCS_BASE_PATH: ''
+      NEXT_PUBLIC_LIVESHOW_ORIGIN: https://liveshow-api.songhai.site
       SITE_URL: https://visdelta.songhai.site
     steps:
       - uses: actions/checkout@v4

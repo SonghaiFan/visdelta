@@ -6,13 +6,8 @@ import { area } from 'visdelta/area';
 import { point } from 'visdelta/point';
 import { unit } from 'visdelta/unit';
 import { parseSpec } from 'visdelta/core';
-import { readFileSync } from 'node:fs';
+import { index, sections } from './docs.mjs';
 
-// Read the installed package's generated documentation, never a maintained copy.
-const index=JSON.parse(readFileSync(new URL(import.meta.resolve('visdelta/docs/index.json')),'utf8'));
-const sections=index.documents.filter(document=>document.source).flatMap(document=>
-  readFileSync(new URL(import.meta.resolve(document.path)),'utf8').split(/(?=^#{1,4} )/m)
-    .map((text,index)=>({id:`${document.path}:${index}`,title:text.split('\n')[0],text,source:document.path})));
 const examples = [bar, line, area, point, unit].map(factory => factory({ name: 'sales' }).x('product', { type: 'ordinal' }).y('revenue').toSpec());
 examples.push(pie({ name: 'sales' }).value('revenue').label('product').toSpec());
 export function searchDocs(query) {

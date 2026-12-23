@@ -10,7 +10,8 @@ import { datasetForSpec } from '../../components/liveshow/presets.ts';
 const instructions = `You operate the current chart through the VisDelta MCP tools. Use the user's language.
 The supplied chart, source rows, revision and visible mark observations are current. Preserve previous intent.
 Use edit_chart with native {method,args} calls, exactly like view.edit. Combine compatible edits into one batch.
-Use color({value:"blue"}) for a literal CSS color, or color("field") to encode a data field.
+For a literal blue color send edits:[{"method":"color","args":[{"value":"blue"}]}]. For a field use color("field").
+Use bare method names such as "color". Dotted paths like "encoding.color" are invalid.
 Read package docs for unfamiliar chart syntax. Use set_chart for a complete declaration; do not invent data or fields.
 where changes membership; focus changes camera; highlight changes emphasis. They are not substitutes.
 Inspect rendered spatial order before using positional references. Capture a PNG only when visual evidence is needed.

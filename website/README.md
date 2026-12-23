@@ -42,7 +42,20 @@ production static server also mounts the service for local use and tests.
 `DOCS_BASE_PATH` sets the export prefix, recorded by `postbuild.mjs`. Choose dev
 ports with `STUDIO_PORT` and `LIVESHOW_API_PORT`; use `SITE_TEST_PORT` for tests.
 
-Pages hosting exports `out/` without a shared-key service. Optional text and
-push-to-talk use server-side `OPENAI_API_KEY`. External MCP clients need no key
-for that demonstration provider. All routes share accepted declarations and
-browser receipts. Run `npm run test:studio` at the root for integration tests.
+GitHub Pages exports the static site with `NEXT_PUBLIC_LIVESHOW_ORIGIN` set to
+`https://liveshow-api.songhai.site`. The Cloudflare Worker serves status, text
+and voice. Browser control and external MCP stay on loopback. The public demo
+allows 12 POSTs per minute per IP and 100 POSTs per UTC day across the site.
+A turn may involve several requests. These limits do not cap spending in dollars.
+
+Run `npm run test:studio:server` and `npm run build` at the repository root.
+When the library build hash or server changes, deploy the matching Worker
+alongside Pages. The Worker inherits its existing OpenAI secret on redeploy.
+
+```sh
+node website/server/worker/build.mjs
+npx wrangler@4 deploy -c website/server/worker/wrangler.jsonc
+```
+
+Keep `OPENAI_API_KEY` in Worker secrets or the ignored local environment only.
+Run `npm run test:studio` at the root for local integration tests.

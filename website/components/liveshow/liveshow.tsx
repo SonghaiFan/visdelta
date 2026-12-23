@@ -35,7 +35,7 @@ export function Liveshow() {
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const [prompt, setPrompt] = useState('');
-  const [connection, setConnection] = useState('Checking local AI…');
+  const [connection, setConnection] = useState('Checking AI…');
   const [voiceSupported, setVoiceSupported] = useState(false);
   const [aiReady, setAiReady] = useState(false);
   const [serviceReady, setServiceReady] = useState(false);
@@ -72,20 +72,21 @@ export function Liveshow() {
     const link = document.createElement('a'); link.href = url; link.download = `liveshow-debug-${new Date().toISOString().replace(/[:.]/g, '-')}.json`; link.click(); URL.revokeObjectURL(url);
   }
 
-  const api = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/api/liveshow`;
+  const remote = process.env.NEXT_PUBLIC_LIVESHOW_ORIGIN;
+  const api = remote ? `${remote}/api/liveshow` : `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/api/liveshow`;
   useEffect(() => {
     const controller = new AbortController();
     fetch(`${api}/status/`, { signal: controller.signal }).then(async response => {
       if (!response.ok) throw new Error();
       const status = await response.json();
-      if (status.visdeltaBuild?.buildSha256 !== visdeltaBuild.buildSha256) { setError('VisDelta browser/server versions differ. Restart the local service and reload this page.'); return; }
-      setServiceReady(true);
+      if (status.visdeltaBuild?.buildSha256 !== visdeltaBuild.buildSha256) { setError(remote ? 'LiveShow is updating. Reload the page in a moment.' : 'VisDelta browser/server versions differ. Restart the local service and reload this page.'); return; }
+      setServiceReady(!remote);
       setAiReady(status.configured === true);
       setVoiceSupported(status.voiceInput === true);
-      setConnection(status.configured ? `OpenAI Realtime · ${status.model}` : 'Add OPENAI_API_KEY to .env.local, then restart');
-    }).catch(() => { if (!controller.signal.aborted) setConnection('AI is available in the local app'); });
+      setConnection(status.configured ? `OpenAI Realtime · ${status.model}` : remote ? 'LiveShow AI is temporarily unavailable' : 'Add OPENAI_API_KEY to .env.local, then restart');
+    }).catch(() => { if (!controller.signal.aborted) setConnection(remote ? 'LiveShow AI is temporarily unavailable' : 'AI is available in the local app'); });
     return () => { controller.abort(); pending.current?.abort(); };
-  }, [api]);
+  }, [api, remote]);
 
   useEffect(() => {
     let disposed = false;
@@ -309,7 +310,7 @@ export function Liveshow() {
       }
       reply('Reached the tool limit. Please narrow your request.');
     } catch (reason) {
-      if (!controller.signal.aborted) { const explanation = reason instanceof Error ? reason.message : 'Unable to reach the local AI service.'; recordDebug({ type: 'agent_error', error: explanation }); reply(explanation); return explanation; }
+      if (!controller.signal.aborted) { const explanation = reason instanceof Error ? reason.message : 'Unable to reach the AI service.'; recordDebug({ type: 'agent_error', error: explanation }); reply(explanation); return explanation; }
     } finally {
       flushProgress();
       voiceSignal?.removeEventListener('abort', abortVoice);
@@ -371,8 +372,8 @@ export function Liveshow() {
             const response = await ask(text, signal, () => { verified = true; });
             return { text: response || '', verified };
           }} />}
-          {!aiReady && <p className="live-local-note">Run this app locally with your OpenAI key to use Realtime AI. Manual JSON edits work everywhere.</p>}
-          <p className="live-local-note">MCP: <code>{api}/mcp</code> · <a href={`${process.env.NEXT_PUBLIC_BASE_PATH??''}/docs/guides/mcp/`}>Connect a client</a></p>
+          {!remote && !aiReady && <p className="live-local-note">Run this app locally with your OpenAI key to use Realtime AI. Manual JSON edits work everywhere.</p>}
+          <p className="live-local-note">Local MCP: <code>/api/liveshow/mcp</code> · <a href={`${process.env.NEXT_PUBLIC_BASE_PATH??''}/docs/guides/mcp/`}>Connect a client</a></p>
         </aside>
       </div>
 

@@ -1,0 +1,12 @@
+{
+  "name": "visdelta-liveshow",
+  "main": "../../../dist/worker/index.mjs",
+  "compatibility_date": "2026-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "liveshow-api.songhai.site", "custom_domain": true }],
+  "durable_objects": { "bindings": [{ "name": "STUDIO", "class_name": "Studio" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Studio"] }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "17021", "simple": { "limit": 12, "period": 60 } }]
+}
